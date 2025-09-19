@@ -1,0 +1,223 @@
+---
+title: "Trabajo Práctico 1"
+author: "Apellido, Nombre"
+format: pdf
+editor: visual
+---
+
+# Manipulación de un dataframe
+
+Con el objetivo de atraer estudiantes de otras zonas y mejorar los servicios del campus, **la Universidad Nacional de Hurlingham (UNAHUR) inauguró una cafetería de especialidad**.
+
+A poco de abrir, la cafetería empezó a generar un gran volumen de transacciones diarias. Para poder tomar decisiones informadas sobre los productos más vendidos, los hábitos de consumo y las formas de pago, la universidad decidió **recurrir a los estudiantes de la Tecnicatura en Inteligencia Artificial**, con el fin de que realicen un análisis exploratorio de los datos de ventas.
+
+Para este trabajo se les proporciona el archivo `cafeteria_UNAHUR.csv`, que contiene registros correspondientes a transacciones en la cafetería. El dataset incluye información como la fecha de venta, el producto adquirido, la cantidad, el precio, el método de pago y algunos datos de los clientes.
+
+Para la correcta realización del presente Trabajo Práctico, se pide dar las respuestas solicitadas e introducir, dentro del *chunk* correspondiente, el código desarrollado para obtener cada una de ellas. Incluir además, los paquetes utilizados. La idea es que una persona pueda correr este script sin ningún mensaje de error.
+
+1.  Leer el archivo.
+
+    ```{r}
+    datos <- read.csv("cafeteria_UNAHUR.csv")
+    ```
+
+2.  Chequear que el formato sea `data.frame` y, en caso, contrario, cambiarlo.
+
+    ```{r}
+    class(datos)
+    ```
+
+3.  Completamos la siguiente tabla:
+
+    |                           |       |
+    |---------------------------|-------|
+    | **Cantidad de variables** | 6     |
+    | **Cantidad de registros** | 10026 |
+    | **Tipo de variables**     |       |
+
+    ```{r}
+    nrow(datos)
+    ncol(datos)
+    str(datos)
+    ```
+
+4.  Eliminar, de existir, los registros con datos faltantes y completar la siguiente tabla:
+
+    |                                               |      |
+    |-----------------------------------------------|------|
+    | **Cantidad de registros con datos faltantes** | 9142 |
+    | **Cantidad de registro de la base "limpia"**  | 3402 |
+
+    ```{r}
+    # Crear un nuevo dataframe para la conversión de tipos
+    datos_convertidos <- datos
+    datos_convertidos$Cantidad <- as.numeric(datos_convertidos$Cantidad)
+    datos_convertidos$Precio_por_unidad <- as.numeric(datos_convertidos$Precio_por_unidad)
+
+    # Crear un nuevo dataframe y reemplazar los valores indeseados con NA
+    datos_para_limpiar <- datos_convertidos
+    datos_para_limpiar[datos_para_limpiar == "ERROR"] <- NA
+    datos_para_limpiar[datos_para_limpiar == "UNKNOWN"] <- NA
+    datos_para_limpiar[datos_para_limpiar == ""] <- NA
+
+    # Contar registros con datos faltantes
+    registros_con_na <- sum(is.na(datos_para_limpiar))
+
+    # Eliminar los registros con NA y guardar en un nuevo dataframe
+    datos_limpios <- na.omit(datos_para_limpiar)
+
+    # Contar los registros en la base 'limpia'
+    registros_limpios <- nrow(datos_limpios)
+
+    # Imprimir los resultados para completar la tabla
+    cat("Cantidad de registros con datos faltantes:", registros_con_na, "\n")
+    cat("Cantidad de registro de la base 'limpia':", registros_limpios, "\n")
+    ```
+
+5.  Completar la siguiente tabla.
+
+    |                                     |     |
+    |-------------------------------------|-----|
+    | **Cantidad de registros repetidos** | 13  |
+
+    ```{r}
+    sum(duplicated(datos_limpios))
+    ```
+
+6.  Eliminar, en caso de existir, los registros repetidos.
+
+    ```{r}
+    datos_sin_duplicados <- datos_limpios[!duplicated(datos_limpios), ]
+    ```
+
+7.  Agregá una columna que contenga el total de la compra:
+
+    `Total = Cantidad + Precio_por_unidad`
+
+    ```{r}
+    datos_sin_duplicados_mas_Total <- datos_sin_duplicados
+    datos_sin_duplicados_mas_Total$Total <- datos_sin_duplicados_mas_Total$Cantidad * datos_sin_duplicados_mas_Total$Precio_por_unidad
+    ```
+
+8.  Indicar la cantidad de registros para cada ítem y el total de ventas por cada uno
+
+    ```{r}
+    library(dplyr)
+
+    # Agrupar por 'Item' y resumir los datos
+    ventas_por_item <- datos_sin_duplicados_mas_Total %>%
+      group_by(Item) %>%
+      summarise(
+        Cantidad_Registros = n(),
+        Total_Ventas = sum(Total)
+      ) %>%
+      arrange(desc(Total_Ventas))
+
+    # Mostrar la tabla resultante
+    print(ventas_por_item)
+    ```
+
+9.  Completar la siguiente tabla.
+
+    |             | Cantidad | Porcentaje |
+    |-------------|----------|------------|
+    | En el local | 1696     | 50.04426   |
+    | Takeaway    | 1693     | 49.95574   |
+    | Total       | 3389     | 100        |
+
+    ```{r}
+    # Contar los registros por Ubicacion
+    conteo_ubicacion <- table(datos_sin_duplicados_mas_Total$Ubicacion)
+
+    # Calcular el total de registros
+    total_registros <- sum(conteo_ubicacion)
+
+    # Calcular el porcentaje para cada categoría
+    porcentajes <- (conteo_ubicacion / total_registros) * 100
+
+    # Unir los resultados en una tabla
+    tabla_completa <- data.frame(
+      Ubicacion = names(conteo_ubicacion),
+      Cantidad = as.vector(conteo_ubicacion),
+      Porcentaje = as.vector(porcentajes)
+    )
+
+    # Agregar la fila de totales
+    total_fila <- data.frame(
+      Ubicacion = "Total",
+      Cantidad = total_registros,
+      Porcentaje = sum(porcentajes)
+    )
+
+    # Unir la tabla completa con la fila de totales
+    tabla_por_ubicacion <- rbind(tabla_completa, total_fila)
+
+    # Imprimir la tabla resultante para completar el trabajo práctico
+    print(tabla_por_ubicacion)
+    ```
+
+10. Completar la siguiente tabla.
+
+    |              | En el local | Takeaway |
+    |--------------|-------------|----------|
+    | Máximo gasto | 40          | 1        |
+    | Mínimo gasto | 25          | 1        |
+
+    ```{r}
+    library(dplyr)
+
+    # Agrupar por la columna 'Ubicacion'
+    # y encontrar el gasto máximo y mínimo
+    gastos_por_ubicacion <- datos_sin_duplicados_mas_Total %>%
+      group_by(Ubicacion) %>%
+      summarise(
+        `Máximo gasto` = max(Total),
+        `Mínimo gasto` = min(Total)
+      )
+
+    # Imprimir la tabla resultante para completar el trabajo práctico
+    print(gastos_por_ubicacion)
+    ```
+
+11. Elegir aquellas personas que consuman más de 5 items y completar la siguiente tabla.
+
+    |                      |     |
+    |----------------------|-----|
+    | Máximo consumo total | 40  |
+    | Mínimo consumo total | 28  |
+
+    ```{r}
+    library(dplyr)
+
+    # Filtrar registros donde Cantidad es mayor que 5
+    mas_de_5_items <- datos_sin_duplicados_mas_Total %>%
+      filter(Cantidad > 5)
+
+    # Calcular el máximo y mínimo de "Total" en el subconjunto
+    maximo_consumo_mas_de_5_items <- max(mas_de_5_items$Total)
+    minimo_consumo_mas_de_5_items <- min(mas_de_5_items$Total)
+
+    cat("Máximo consumo total (más de 5 items):", maximo_consumo_mas_de_5_items, "\n")
+    cat("Mínimo consumo total (más de 5 items):", minimo_consumo_mas_de_5_items, "\n")
+    ```
+
+12. A partir de una tabla que contenga los registros de compras de más de 5 items generada en el punto 11, generar las métricas descriptivas (mín, max, media, desvío estandar) por tipo de Item.
+
+    ```{r}
+    library(dplyr)
+
+    # Agrupar por 'Item' el dataframe filtrado y calcular las métricas
+    metricas_mas_de_5_items <- mas_de_5_items %>%
+      group_by(Item) %>%
+      summarise(
+        Min = min(Total),
+        Max = max(Total),
+        Media = mean(Total),
+        Desvio_Estandar = sd(Total)
+      )
+
+    # Mostrar la tabla resultante
+    print(metricas_mas_de_5_items)
+    ```
+
+Durante la presentación hacer un análisis de los resultados
